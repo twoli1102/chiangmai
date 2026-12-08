@@ -720,7 +720,7 @@ body {
   <div class="expense-summary">
     <div class="summary-box full">
       <div class="summary-label">所有人共同花費</div>
-      <div class="summary-val" id="total-amt">0 <span>泰銖</span></div>
+      <div class="summary-val" id="total-amt">0 <span>台幣</span></div>
     </div>
     <div class="summary-box">
       <div class="summary-label">筆數</div>
@@ -728,7 +728,7 @@ body {
     </div>
     <div class="summary-box">
       <div class="summary-label">每人應付</div>
-      <div class="summary-val" id="avg-amt" style="font-size:16px;">0 <span>泰銖</span></div>
+      <div class="summary-val" id="avg-amt" style="font-size:16px;">0 <span>台幣</span></div>
     </div>
   </div>
 
@@ -1083,12 +1083,10 @@ function updateCur() {
   const a = parseFloat(document.getElementById('exp-amt').value), r = parseFloat(rEl.value);
   if (a > 0 && r > 0) {
     pv.style.display = 'block';
-    pv.textContent = twd ? '≈ ฿' + (Math.round(a / r * 100) / 100).toLocaleString() + '（以泰銖記錄）'
-                         : '≈ NT$' + Math.round(a * r).toLocaleString();
+    pv.textContent = twd ? '以台幣 NT$' + Math.round(a).toLocaleString() + ' 記錄'
+                         : '≈ NT$' + Math.round(a * r).toLocaleString() + '（以台幣記錄、分帳）';
   } else pv.style.display = 'none';
-  if (typeof renderExpenses === 'function' && typeof allExpenses !== 'undefined') renderExpenses();
-}
-function twdOf(b) { const r = parseFloat((document.getElementById('exp-rate')||{}).value) || 0; return r > 0 ? '≈ NT$' + Math.round(b * r).toLocaleString() : ''; }
+  }
 
 async function addExpense() {
   const nameRaw = document.getElementById('exp-name').value.trim();
@@ -1099,9 +1097,12 @@ async function addExpense() {
   if (!name || !amt || amt <= 0) { alert('請填寫名稱與金額'); return; }
   if (document.getElementById('exp-cur').value === 'TWD') {
     const rate = parseFloat(document.getElementById('exp-rate').value);
+  }
+  else {
+    const rate = parseFloat(document.getElementById('exp-rate').value);
     if (!rate || rate <= 0) { alert('請輸入匯率'); return; }
-    name = nameRaw + ' (NT$' + amt + ' @' + rate + ')';
-    amt  = Math.round(amt / rate * 100) / 100;
+    name = nameRaw + ' (฿' + amt + ' @' + rate + ')';
+    amt  = Math.round(amt * rate);
   }
 
   const btn = document.getElementById('add-btn');
@@ -1145,9 +1146,9 @@ function refreshExpenses() {
 function renderExpenses() {
   const total = allExpenses.reduce((s,e) => s + Number(e.amt), 0);
   const perPerson = MEMBERS.length > 0 ? Math.round(total / MEMBERS.length) : 0;
-  document.getElementById('total-amt').innerHTML   = total.toLocaleString() + ' <span>泰銖 ' + twdOf(total) + '</span>';
+  document.getElementById('total-amt').innerHTML   = 'NT$' + total.toLocaleString() + ' <span>台幣</span>';
   document.getElementById('total-count').innerHTML = allExpenses.length + ' <span>筆</span>';
-  document.getElementById('avg-amt').innerHTML     = perPerson.toLocaleString() + ' <span>泰銖 ' + twdOf(perPerson) + '</span>';
+  document.getElementById('avg-amt').innerHTML     = 'NT$' + perPerson.toLocaleString() + ' <span>台幣</span>';
 
   // 各類支出
   const catTotals = { food:0, trans:0, shop:0, hotel:0, ticket:0 };
@@ -1171,7 +1172,7 @@ function renderExpenses() {
       <div class="cat-bar-wrap">
         <div class="cat-bar" style="width:${personTotals[m]/maxPerson*100}%;background:${PERSON_COLORS[m]}"></div>
       </div>
-      <span class="cat-amt">฿${personTotals[m].toLocaleString()}</span>
+      <span class="cat-amt">NT$${Math.round(personTotals[m]).toLocaleString()}</span>
     </div>`).join('');
 
   // 分帳試算
@@ -1187,7 +1188,7 @@ function renderExpenses() {
   const dc = debtors.map(d => ({...d}));
   while (ci < cc.length && di < dc.length) {
     const pay = Math.min(cc[ci].amt, dc[di].amt);
-    if (pay > 1) settlements.push(`${dc[di].name} 付給 ${cc[ci].name}：฿${Math.round(pay).toLocaleString()}`);
+    if (pay > 1) settlements.push(`${dc[di].name} 付給 ${cc[ci].name}：NT$${Math.round(pay).toLocaleString()}`);
     cc[ci].amt -= pay; dc[di].amt -= pay;
     if (cc[ci].amt < 1) ci++; if (dc[di].amt < 1) di++;
   }
@@ -1210,7 +1211,7 @@ function renderExpenses() {
         <div class="exp-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${e.name}</div>
         <div class="exp-cat">${e.person}・${CATS[e.cat]?.label||e.cat}・${e.time||''}</div>
       </div>
-      <div class="exp-amt">฿${Number(e.amt).toLocaleString()}<div style="font-size:11px;font-weight:400;color:var(--muted)">${twdOf(Number(e.amt))}</div></div>
+      <div class="exp-amt">NT$${Number(e.amt).toLocaleString()}</div>
       <button class="exp-del" onclick="delExpense('${e.id}')">×</button>
     </div>`).join('');
 }
