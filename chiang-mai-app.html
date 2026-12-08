@@ -784,7 +784,7 @@ body {
       </select>
       <input class="form-input" id="exp-amt" type="number" placeholder="金額" inputmode="decimal" oninput="updateCur()">
     </div>
-    <div class="form-row" id="rate-row" style="display:none;align-items:center;gap:6px;font-size:13px;color:var(--muted);">
+    <div class="form-row" id="rate-row" style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);">
       <span>匯率 1 泰銖 =</span>
       <input class="form-input" id="exp-rate" type="number" step="0.001" inputmode="decimal" style="max-width:90px;" oninput="updateCur()">
       <span>台幣</span>
@@ -1073,17 +1073,22 @@ async function fetchExpenses() {
 
 
 // ── CURRENCY ──
+window.addEventListener("load", () => updateCur());
 function updateCur() {
   const twd = document.getElementById('exp-cur').value === 'TWD';
-  document.getElementById('rate-row').style.display = twd ? 'flex' : 'none';
   const rEl = document.getElementById('exp-rate');
   if (!rEl.value) { try { rEl.value = localStorage.getItem('cnx_rate') || '0.92'; } catch(e) { rEl.value = '0.92'; } }
   try { localStorage.setItem('cnx_rate', rEl.value); } catch(e) {}
   const pv = document.getElementById('cur-preview');
   const a = parseFloat(document.getElementById('exp-amt').value), r = parseFloat(rEl.value);
-  if (twd && a > 0 && r > 0) { pv.style.display = 'block'; pv.textContent = '≈ ฿' + (Math.round(a / r * 100) / 100).toLocaleString() + '（以泰銖記錄）'; }
-  else pv.style.display = 'none';
+  if (a > 0 && r > 0) {
+    pv.style.display = 'block';
+    pv.textContent = twd ? '≈ ฿' + (Math.round(a / r * 100) / 100).toLocaleString() + '（以泰銖記錄）'
+                         : '≈ NT$' + Math.round(a * r).toLocaleString();
+  } else pv.style.display = 'none';
+  if (typeof renderExpenses === 'function' && typeof allExpenses !== 'undefined') renderExpenses();
 }
+function twdOf(b) { const r = parseFloat((document.getElementById('exp-rate')||{}).value) || 0; return r > 0 ? '≈ NT$' + Math.round(b * r).toLocaleString() : ''; }
 
 async function addExpense() {
   const nameRaw = document.getElementById('exp-name').value.trim();
@@ -1140,9 +1145,9 @@ function refreshExpenses() {
 function renderExpenses() {
   const total = allExpenses.reduce((s,e) => s + Number(e.amt), 0);
   const perPerson = MEMBERS.length > 0 ? Math.round(total / MEMBERS.length) : 0;
-  document.getElementById('total-amt').innerHTML   = total.toLocaleString() + ' <span>泰銖</span>';
+  document.getElementById('total-amt').innerHTML   = total.toLocaleString() + ' <span>泰銖 ' + twdOf(total) + '</span>';
   document.getElementById('total-count').innerHTML = allExpenses.length + ' <span>筆</span>';
-  document.getElementById('avg-amt').innerHTML     = perPerson.toLocaleString() + ' <span>泰銖</span>';
+  document.getElementById('avg-amt').innerHTML     = perPerson.toLocaleString() + ' <span>泰銖 ' + twdOf(perPerson) + '</span>';
 
   // 各類支出
   const catTotals = { food:0, trans:0, shop:0, hotel:0, ticket:0 };
@@ -1205,7 +1210,7 @@ function renderExpenses() {
         <div class="exp-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${e.name}</div>
         <div class="exp-cat">${e.person}・${CATS[e.cat]?.label||e.cat}・${e.time||''}</div>
       </div>
-      <div class="exp-amt">฿${Number(e.amt).toLocaleString()}</div>
+      <div class="exp-amt">฿${Number(e.amt).toLocaleString()}<div style="font-size:11px;font-weight:400;color:var(--muted)">${twdOf(Number(e.amt))}</div></div>
       <button class="exp-del" onclick="delExpense('${e.id}')">×</button>
     </div>`).join('');
 }
